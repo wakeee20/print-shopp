@@ -123,7 +123,7 @@ footer a{color:var(--muted)}
         <textarea id="rIdea" name="Idea" maxlength="1800" required placeholder="e.g. A phone stand shaped like a dinosaur, about 10 cm tall"></textarea>
         <label for="rColor">Colour</label>
         <select id="rColor" name="Colour"><option>Any colour / not sure</option></select>
-        <label>Size <span class="hint">(optional)</span></label>
+        <label>Pick a size</label>
         <div id="rSizes"></div>
         <label for="rPic">Link to a picture or model <span class="hint">(optional)</span></label>
         <input id="rPic" name="Picture link" type="url" placeholder="https://">
@@ -266,7 +266,7 @@ const here = location.href.split("?")[0].split("#")[0];
 
 // colours
 $("pubColors").innerHTML = COLORS.map(([n, h]) => `<div class="sw"><span class="dot" style="background:${esc(h)}"></span>${esc(n)}</div>`).join("") || `<div class="empty">No colours listed yet.</div>`;
-$("rSizes").outerHTML = sizeHtml().replace(/ required/g, "");
+$("rSizes").outerHTML = sizeHtml();
 $("rColor").innerHTML += COLORS.map(([n]) => `<option>${esc(n)}</option>`).join("");
 
 // designs: each "I want one" button sends a short email
