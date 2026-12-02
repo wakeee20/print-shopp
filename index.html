@@ -86,7 +86,7 @@ footer a{color:var(--muted)}
 </style>
 </head>
 <body>
-<main>
+<main id="public">
   <section class="band hero">
     <div class="wrap">
       <div>
@@ -138,7 +138,66 @@ footer a{color:var(--muted)}
     </div>
   </section>
 </main>
-<footer>Made layer by layer</footer>
+<main id="owner" class="band hidden">
+  <div class="wrap">
+    <div id="loginBox" class="card" style="max-width:420px;margin:0 auto">
+      <h2>Owner login</h2>
+      <label for="lPass">Passcode</label><input id="lPass" type="password" inputmode="numeric" autocomplete="off">
+      <button id="lBtn" type="button" style="margin-top:16px;width:100%">Log in</button>
+      <div id="lMsg" class="msg bad" role="status"></div>
+      <p class="hint" style="margin-top:16px"><a href="#">← Back to the site</a></p>
+    </div>
+    <div id="dash" class="hidden">
+      <div class="row" style="justify-content:space-between">
+        <h1 style="margin:0">Your print shop</h1>
+        <div class="row"><a href="#" class="hint">View public site</a><button class="alt" id="logout" type="button">Log out</button></div>
+      </div>
+      <p class="hint">Saved on this device only.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="tReq" aria-selected="true">Requests<span id="newBadge" class="badge hidden"></span></button>
+        <button type="button" role="tab" data-tab="tDes" aria-selected="false">Designs &amp; counts</button>
+        <button type="button" role="tab" data-tab="tCol" aria-selected="false">Filament colours</button>
+      </div>
+      <section id="tReq">
+        <div class="two">
+          <div>
+            <div class="row" style="margin-bottom:14px">
+              <label class="hint" for="fStatus" style="margin:0">Show</label>
+              <select id="fStatus" style="width:auto"><option value="open">New &amp; printing</option><option value="all">All</option><option value="done">Done</option></select>
+            </div>
+            <div id="reqList"></div>
+          </div>
+          <div class="card">
+            <h3>Write down a request</h3>
+            <label for="nName">Who</label><input id="nName" maxlength="80">
+            <label for="nIdea">What they want</label><textarea id="nIdea" maxlength="1800"></textarea>
+            <label for="nColor">Colour</label><input id="nColor" maxlength="40">
+            <label for="nContact">How to reach them</label><input id="nContact" maxlength="120">
+            <button id="nAdd" type="button" style="margin-top:16px;width:100%">Add request</button>
+            <div id="nMsg" class="msg" role="status"></div>
+          </div>
+        </div>
+      </section>
+      <section id="tDes" class="hidden">
+        <div class="card" style="max-width:640px">
+          <div class="hint">Total things to print</div>
+          <div class="stat" id="totalPrint">0</div>
+          <p class="hint">Tap + each time someone says "I want one".</p>
+          <div id="tally" class="tally" style="margin-top:16px"></div>
+        </div>
+      </section>
+      <section id="tCol" class="hidden">
+        <div class="card" style="max-width:640px">
+          <h3>Your colours</h3>
+          <p class="hint">Tap a colour to mark it in or out of stock (for your own notes).</p>
+          <div id="ownColors" class="swatches" style="margin-top:12px"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>Made layer by layer · <a href="#admin">Owner login</a></footer>
 
 <script>
 {
@@ -180,8 +239,7 @@ const here = location.href.split("?")[0].split("#")[0];
   g += `<rect x="40" y="18" width="320" height="10" rx="5" fill="rgba(255,255,255,.35)"/>
         <rect x="${200+58}" y="${top-64}" width="44" height="40" rx="6" fill="#e9ecff"/>
         <path d="M${200+66} ${top-24}h28l-10 16h-8z" fill="#c2c8ff"/>
-        <circle cx="${200+80}" cy="${top-4}" r="4" fill="#ff5a4e"/>
-        <rect x="${200+76}" y="28" width="8" height="${top-92}" fill="rgba(255,255,255,.35)"/>`;
+        <circle cx="${200+80}" cy="${top-4}" r="4" fill="#ff5a4e"/>`;
   $("art").innerHTML = g;
 }
 
@@ -210,6 +268,80 @@ $("pubDesigns").innerHTML = DESIGNS.map(d => `
 // every form sends to FormSubmit, then comes back here with ?sent=1
 document.querySelectorAll("form").forEach(f => { f.action = action; f.querySelector(".next").value = here + "?sent=1#request"; });
 if (location.search.includes("sent=1")) { $("sentMsg").hidden = false; }
+
+// ---------- owner panel (passcode 0786, saved on this device) ----------
+const OWNER_CODE = "0786";
+const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let reqs = ls.get("ps_reqs", []), counts = ls.get("ps_counts", {}), stock = ls.get("ps_stock", {});
+function route() {
+  const admin = location.hash === "#admin";
+  $("public").classList.toggle("hidden", admin); $("owner").classList.toggle("hidden", !admin);
+  const inn = ls.get("ps_in", false);
+  $("loginBox").classList.toggle("hidden", inn); $("dash").classList.toggle("hidden", !inn);
+  if (inn) renderOwner();
+}
+addEventListener("hashchange", route);
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href="#"]'); if (a) { e.preventDefault(); history.pushState("", "", location.pathname + location.search); route(); scrollTo(0, 0); }
+});
+function login() {
+  if ($("lPass").value.replace(/\s/g, "") === OWNER_CODE) { ls.set("ps_in", true); $("lPass").value = ""; $("lMsg").textContent = ""; route(); }
+  else $("lMsg").textContent = "Wrong passcode.";
+}
+$("lBtn").addEventListener("click", login);
+$("lPass").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+$("logout").addEventListener("click", () => { ls.set("ps_in", false); route(); });
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(x => { x.setAttribute("aria-selected", x === b); $(x.dataset.tab).classList.toggle("hidden", x !== b); });
+}));
+const STATUS = { new: "New", printing: "Printing", done: "Done" };
+function renderOwner() {
+  const f = $("fStatus").value;
+  const list = reqs.filter(r => f === "all" || (f === "done" ? r.status === "done" : r.status !== "done"));
+  const nNew = reqs.filter(r => r.status === "new").length;
+  $("newBadge").textContent = nNew; $("newBadge").classList.toggle("hidden", !nNew);
+  $("reqList").innerHTML = list.length ? list.map(r => `<article class="card req ${r.status === "done" ? "done" : ""}">
+      <div><div class="meta"><strong style="color:var(--ink)">${esc(r.name || "Someone")}</strong>
+        ${r.contact ? `<span>Contact: ${esc(r.contact)}</span>` : ""}<span>${esc(new Date(r.at).toLocaleDateString())}</span>
+        ${r.color ? `<span>Colour: ${esc(r.color)}</span>` : ""}</div><div class="idea">${esc(r.idea)}</div></div>
+      <div class="side"><select data-status="${r.id}" aria-label="Status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${r.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <button type="button" class="warn" data-del="${r.id}">Delete</button></div></article>`).join("")
+    : `<div class="empty">${reqs.length ? "Nothing here with this filter." : "No requests written down yet."}</div>`;
+  const rows = DESIGNS.map(d => ({ name: d.name, n: counts[d.name] || 0 }));
+  const max = Math.max(1, ...rows.map(r => r.n));
+  $("totalPrint").textContent = rows.reduce((t, r) => t + r.n, 0);
+  $("tally").innerHTML = rows.map(r => `<div><strong>${esc(r.name)}</strong><div class="bar"><i style="width:${r.n / max * 100}%"></i></div>
+      <div class="row" style="margin-top:6px;gap:6px">
+        <button type="button" data-plus="${esc(r.name)}" style="min-height:40px;padding:4px 14px">+</button>
+        <button type="button" class="alt" data-minus="${esc(r.name)}" style="min-height:40px;padding:4px 14px">−</button>
+        <button type="button" class="alt" data-reset="${esc(r.name)}" style="min-height:40px;padding:4px 10px;font-size:14px">Printed them – reset</button></div></div>
+    <div class="n">${r.n}</div>`).join("") || `<div class="empty">No designs yet.</div>`;
+  $("ownColors").innerHTML = COLORS.map(([n, h]) => `<button type="button" class="alt sw ${stock[n] === false ? "out" : ""}" data-stock="${esc(n)}" style="min-height:44px">
+      <span class="dot" style="background:${esc(h)}"></span>${esc(n)}${stock[n] === false ? " (out)" : ""}</button>`).join("");
+}
+$("fStatus").addEventListener("change", renderOwner);
+$("nAdd").addEventListener("click", () => {
+  const idea = $("nIdea").value.trim(); if (!idea) { $("nMsg").textContent = "Write what they want first."; $("nMsg").className = "msg bad"; return; }
+  reqs.unshift({ id: Date.now().toString(36), at: Date.now(), name: $("nName").value.trim(), idea, color: $("nColor").value.trim(), contact: $("nContact").value.trim(), status: "new" });
+  ls.set("ps_reqs", reqs); ["nName", "nIdea", "nColor", "nContact"].forEach(i => $(i).value = "");
+  $("nMsg").textContent = "Added!"; $("nMsg").className = "msg ok"; renderOwner();
+});
+$("reqList").addEventListener("change", e => { const s = e.target.closest("[data-status]"); if (!s) return;
+  const r = reqs.find(x => x.id === s.dataset.status); if (r) { r.status = s.value; ls.set("ps_reqs", reqs); renderOwner(); } });
+$("reqList").addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (!d || !confirm("Delete this request?")) return;
+  reqs = reqs.filter(x => x.id !== d.dataset.del); ls.set("ps_reqs", reqs); renderOwner(); });
+$("tally").addEventListener("click", e => {
+  const p = e.target.closest("[data-plus]"), m = e.target.closest("[data-minus]"), r = e.target.closest("[data-reset]");
+  if (p) counts[p.dataset.plus] = (counts[p.dataset.plus] || 0) + 1;
+  else if (m) counts[m.dataset.minus] = Math.max(0, (counts[m.dataset.minus] || 0) - 1);
+  else if (r && confirm("Reset this count to 0?")) counts[r.dataset.reset] = 0;
+  else return;
+  ls.set("ps_counts", counts); renderOwner();
+});
+$("ownColors").addEventListener("click", e => { const b = e.target.closest("[data-stock]"); if (!b) return;
+  stock[b.dataset.stock] = stock[b.dataset.stock] === false; ls.set("ps_stock", stock); renderOwner(); });
+route();
 }
 </script>
 </body>
