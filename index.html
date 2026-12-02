@@ -267,6 +267,24 @@ $("pubDesigns").innerHTML = DESIGNS.map(d => `
 
 // every form sends to FormSubmit, then comes back here with ?sent=1
 document.querySelectorAll("form").forEach(f => { f.action = action; f.querySelector(".next").value = here + "?sent=1#request"; });
+
+// ---------- phone/computer notification (ntfy) for every submission ----------
+const NOTIFY_TOPIC = "layerlab-xu0jmedhk7aqui";
+function notify(title, message) {
+  return fetch("https://ntfy.sh/", { method: "POST", keepalive: true,
+    body: JSON.stringify({ topic: NOTIFY_TOPIC, title, message, tags: ["printer"] }) }).catch(() => {});
+}
+document.querySelectorAll("form").forEach(f => f.addEventListener("submit", e => {
+  if (f.dataset.go) return;
+  e.preventDefault();
+  const v = n => (f.querySelector(`[name="${n}"]`)?.value || "").trim();
+  const done = () => { f.dataset.go = "1"; f.submit(); };
+  const sent = f.id === "reqForm"
+    ? notify("New idea from " + (v("Name") || "someone"),
+        [v("Idea"), "Colour: " + v("Colour"), v("email") && "Email: " + v("email"), v("Phone or Instagram") && "Contact: " + v("Phone or Instagram"), v("Picture link") && "Picture: " + v("Picture link")].filter(Boolean).join("\n"))
+    : notify((v("Name") || "Someone") + " wants one!", "Design: " + v("Design"));
+  Promise.race([sent, new Promise(r => setTimeout(r, 2500))]).then(done);
+}));
 if (location.search.includes("sent=1")) { $("sentMsg").hidden = false; }
 
 // ---------- owner panel (passcode 0786, saved on this device) ----------
