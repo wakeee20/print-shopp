@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Print Requests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly maker shop, bold and simple
+   IDEA: a print bed — things build up layer by layer
+   PICTURE: a nozzle laying down colourful layer lines into a shape
+   COLOUR and TYPE: cobalt band, white panels, coral accent; Archivo 800 + 400
+   LAYOUT: hero band, then form, designs grid, colour swatches; owner view behind #admin */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f5fb,#0d1026);--panel:light-dark(#fff,#171b3a);--ink:light-dark(#12142a,#eef0ff);
+  --muted:light-dark(#5a5e7a,#a9adcf);--line:light-dark(#dde0ef,#2a2f58);
+  --cobalt:#2340ff;--cobalt-d:light-dark(#1a30cc,#4d66ff);--coral:#ff5a4e;--ok:#14a37f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,3.5vw,34px)}h3{font-size:19px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:var(--cobalt);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero p{font-size:18px;max-width:34em;color:#dfe4ff}
+.hero svg{width:100%;height:auto;max-height:340px}
+.pill{display:inline-flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill a{color:#fff;background:rgba(255,255,255,.14);padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:600}
+.pill a:hover{background:rgba(255,255,255,.26)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.hint{color:var(--muted);font-size:14px;font-weight:400}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:0;cursor:pointer;background:var(--cobalt-d);color:#fff}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.warn{background:transparent;color:var(--coral);border:1px solid var(--coral)}
+button:disabled{opacity:.5;cursor:default}
+.big{background:var(--coral);font-size:18px;width:100%;margin-top:18px}
+.msg{margin-top:12px;font-weight:600}.msg.ok{color:var(--ok)}.msg.bad{color:var(--coral)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.design{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.design .img{aspect-ratio:4/3;background:var(--line) center/cover no-repeat;display:grid;place-items:center;color:var(--muted)}
+.design .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.design p{margin:0;color:var(--muted);font-size:15px}
+.want{display:flex;align-items:center;gap:10px;margin-top:auto;padding:10px 12px;border-radius:10px;border:2px solid var(--line);cursor:pointer;font-weight:600;min-height:48px}
+.want input{width:22px;height:22px;accent-color:var(--coral);margin:0}
+.want.on{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 10%,transparent)}
+.count{margin-left:auto;color:var(--muted);font-weight:400;font-size:14px;white-space:nowrap}
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.sw{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.15);flex:none}
+.sw.out{opacity:.45;text-decoration:line-through}
+.empty{color:var(--muted);padding:18px;border:2px dashed var(--line);border-radius:14px;text-align:center}
+.preview{max-width:160px;border-radius:10px;margin-top:10px;display:none}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 16px}
+footer a{color:var(--muted)}
+.setup{background:var(--coral);color:#fff;padding:14px max(5vw,16px);font-weight:600}
+/* owner */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 24px}
+.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--cobalt-d);color:#fff;border-color:transparent}
+.badge{display:inline-block;background:var(--coral);color:#fff;border-radius:999px;padding:0 8px;font-size:13px;margin-left:6px}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;margin-bottom:14px}
+.req.done{opacity:.6}
+.req .meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}
+.req .idea{white-space:pre-wrap;font-size:17px}
+.req img{max-width:220px;border-radius:10px;margin-top:10px;display:block}
+.req .side{display:flex;flex-direction:column;gap:8px;min-width:150px}
+.stat{font-size:clamp(40px,7vw,64px);font-weight:800;line-height:1;color:var(--coral)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tally{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--coral)}
+.n{font-weight:800;font-size:24px;text-align:right;white-space:nowrap}
+.hidden{display:none!important}
+@media(max-width:760px){.hero .wrap,.two{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:220px}.req{grid-template-columns:minmax(0,1fr)}.req .side{flex-direction:row;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.layer{animation:none!important}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+</style>
+</head>
+<body>
+<main>
+  <section class="band hero">
+    <div class="wrap">
+      <div>
+        <h1>Got an idea? I'll 3D print it.</h1>
+        <p>Tell me what you want made, pick a colour, and it comes straight to me. Or tap "I want one" on a design below so I know how many to print.</p>
+        <div class="pill"><a href="#request">Send an idea</a><a href="#designs">Browse designs</a><a href="#colors">See colours</a></div>
+      </div>
+      <svg id="art" viewBox="0 0 400 300" role="img" aria-label="A 3D printer nozzle building a colourful object layer by layer"></svg>
+    </div>
+  </section>
+
+  <section class="band" id="request">
+    <div class="wrap two">
+      <form class="card" id="reqForm" method="POST">
+        <h2>Send me your idea</h2>
+        <p class="hint">Only I can see what you send. It goes straight to my email.</p>
+        <div id="sentMsg" class="msg ok" role="status" hidden>Sent! I'll get back to you soon.</div>
+        <input type="hidden" name="_subject" value="New 3D print idea!">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_next" class="next">
+        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+        <label for="rName">Your name</label>
+        <input id="rName" name="Name" maxlength="80" autocomplete="name" required>
+        <label for="rEmail">Your email <span class="hint">(so I can reply)</span></label>
+        <input id="rEmail" name="email" type="email" autocomplete="email" required>
+        <label for="rContact">Phone or Instagram <span class="hint">(optional)</span></label>
+        <input id="rContact" name="Phone or Instagram" maxlength="120">
+        <label for="rIdea">What do you want me to make?</label>
+        <textarea id="rIdea" name="Idea" maxlength="1800" required placeholder="e.g. A phone stand shaped like a dinosaur, about 10 cm tall"></textarea>
+        <label for="rColor">Colour</label>
+        <select id="rColor" name="Colour"><option>Any colour / not sure</option></select>
+        <label for="rPic">Link to a picture or model <span class="hint">(optional)</span></label>
+        <input id="rPic" name="Picture link" type="url" placeholder="https://">
+        <button class="big" type="submit">Send it to me</button>
+      </form>
+      <div class="card" id="colors">
+        <h2>Colours I have</h2>
+        <p class="hint">Filament I've got in stock right now.</p>
+        <div id="pubColors" class="swatches"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="designs" style="padding-top:0">
+    <div class="wrap">
+      <h2>Designs you can get</h2>
+      <p class="hint" style="margin-top:-4px">Tap "I want one" and I'll get a message, so I know how many to print.</p>
+      <div id="pubDesigns" class="grid" style="margin-top:18px"></div>
+    </div>
+  </section>
+</main>
+<footer>Made layer by layer</footer>
+
+<script>
+{
+// =====================================================================
+//  EDIT THIS PART  ✏️
+//  1. Your email: where ideas and "I want one" messages go.
+const MY_EMAIL = "wakelucks@icloud.com";
+//  2. Your filament colours: [name, colour code]. Add or remove lines.
+const COLORS = [
+  ["Black", "#1b1b1f"],
+  ["White", "#f7f7f5"],
+  ["Red",   "#e53935"],
+  ["Blue",  "#1e63e9"],
+];
+//  3. Your designs. "picture" can be a picture file you uploaded next to
+//     this file (like "dino.jpg") or left as "".
+const DESIGNS = [
+  { name: "Pass through fidget", about: "A satisfying twisty fidget toy.", picture: "" },
+  { name: "Dino phone stand",    about: "Holds your phone, looks like a T-rex.", picture: "" },
+];
+// =====================================================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const action = "https://formsubmit.co/" + MY_EMAIL.trim();
+const here = location.href.split("?")[0].split("#")[0];
+
+// ---------- hero picture: layers building up ----------
+{
+  const pal = ["#ff5a4e","#ffd23f","#ffffff","#7ee0ff","#ff8fd1","#ff5a4e","#ffd23f","#ffffff","#7ee0ff","#ff8fd1","#ff5a4e","#ffd23f"];
+  const widths = [170,184,192,190,178,160,140,128,124,132,146,158];
+  let g = `<ellipse cx="200" cy="282" rx="170" ry="10" fill="rgba(0,0,0,.25)"/>
+           <rect x="20" y="268" width="360" height="14" rx="4" fill="#0f1a8a"/>`;
+  widths.forEach((w,i)=>{
+    const y = 254 - i*14;
+    g += `<rect class="layer" x="${200-w/2}" y="${y}" width="${w}" height="12" rx="6" fill="${pal[i]}" style="transform-origin:200px ${y}px;animation:grow .5s ${i*0.12}s both ease-out"/>`;
+  });
+  const top = 254 - widths.length*14;
+  g += `<rect x="40" y="18" width="320" height="10" rx="5" fill="rgba(255,255,255,.35)"/>
+        <rect x="${200+58}" y="${top-64}" width="44" height="40" rx="6" fill="#e9ecff"/>
+        <path d="M${200+66} ${top-24}h28l-10 16h-8z" fill="#c2c8ff"/>
+        <circle cx="${200+80}" cy="${top-4}" r="4" fill="#ff5a4e"/>
+        <rect x="${200+76}" y="28" width="8" height="${top-92}" fill="rgba(255,255,255,.35)"/>`;
+  $("art").innerHTML = g;
+}
+
+
+// colours
+$("pubColors").innerHTML = COLORS.map(([n, h]) => `<div class="sw"><span class="dot" style="background:${esc(h)}"></span>${esc(n)}</div>`).join("") || `<div class="empty">No colours listed yet.</div>`;
+$("rColor").innerHTML += COLORS.map(([n]) => `<option>${esc(n)}</option>`).join("");
+
+// designs: each "I want one" button sends a short email
+$("pubDesigns").innerHTML = DESIGNS.map(d => `
+  <article class="card design">
+    <div class="img" ${d.picture ? `style="background-image:url('${esc(d.picture)}')"` : ""}>${d.picture ? "" : "No photo"}</div>
+    <div class="body"><h3>${esc(d.name)}</h3>${d.about ? `<p>${esc(d.about)}</p>` : ""}
+      <form method="POST" class="wantForm">
+        <input type="hidden" name="_subject" value="Someone wants: ${esc(d.name)}">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_next" class="next">
+        <input type="hidden" name="Design" value="${esc(d.name)}">
+        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+        <label class="hint" style="margin:6px 0 4px">Your name</label>
+        <input name="Name" maxlength="80" required>
+        <button class="big" style="font-size:16px;margin-top:10px" type="submit">I want one</button>
+      </form></div>
+  </article>`).join("") || `<div class="empty">No designs posted yet. Check back soon!</div>`;
+
+// every form sends to FormSubmit, then comes back here with ?sent=1
+document.querySelectorAll("form").forEach(f => { f.action = action; f.querySelector(".next").value = here + "?sent=1#request"; });
+if (location.search.includes("sent=1")) { $("sentMsg").hidden = false; }
+}
+</script>
+</body>
+</html>
