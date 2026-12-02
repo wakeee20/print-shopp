@@ -14,9 +14,9 @@
    COLOUR and TYPE: cobalt band, white panels, coral accent; Archivo 800 + 400
    LAYOUT: hero band, then form, designs grid, colour swatches; owner view behind #admin */
 :root{color-scheme:light dark;
-  --bg:light-dark(#f4f5fb,#0d1026);--panel:light-dark(#fff,#171b3a);--ink:light-dark(#12142a,#eef0ff);
-  --muted:light-dark(#5a5e7a,#a9adcf);--line:light-dark(#dde0ef,#2a2f58);
-  --cobalt:#2340ff;--cobalt-d:light-dark(#1a30cc,#4d66ff);--coral:#ff5a4e;--ok:#14a37f}
+  --bg:light-dark(#f5f5f5,#0b0b0c);--panel:light-dark(#fff,#161618);--ink:light-dark(#111214,#f2f2f2);
+  --muted:light-dark(#5f6368,#a1a1a6);--line:light-dark(#e3e3e3,#2c2c2e);
+  --cobalt:#111214;--cobalt-d:#00ae42;--coral:#00ae42;--ok:#00ae42;--bad:#e5484d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -26,11 +26,13 @@ h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,3.5vw,34px)}h3{font-si
 .wrap{max-width:1180px;margin:0 auto}
 .hero{background:var(--cobalt);color:#fff}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
-.hero p{font-size:18px;max-width:34em;color:#dfe4ff}
+.hero p{font-size:18px;max-width:34em;color:#c9c9cc}
+.hero h1 span{color:#00ae42}
 .hero svg{width:100%;height:auto;max-height:340px}
 .pill{display:inline-flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pill a{color:#fff;background:rgba(255,255,255,.14);padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:600}
 .pill a:hover{background:rgba(255,255,255,.26)}
+.pill a:first-child{background:#00ae42}.pill a:first-child:hover{background:#009639}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
 .two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
 label{display:block;font-weight:600;margin:14px 0 6px}
@@ -40,10 +42,11 @@ textarea{min-height:120px;resize:vertical}
 input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 button{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:0;cursor:pointer;background:var(--cobalt-d);color:#fff}
 button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button.warn{background:transparent;color:var(--coral);border:1px solid var(--coral)}
+button.warn{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button:not(.alt):not(.warn):hover{filter:brightness(.92)}
 button:disabled{opacity:.5;cursor:default}
 .big{background:var(--coral);font-size:18px;width:100%;margin-top:18px}
-.msg{margin-top:12px;font-weight:600}.msg.ok{color:var(--ok)}.msg.bad{color:var(--coral)}
+.msg{margin-top:12px;font-weight:600}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
 .design{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .design .img{aspect-ratio:4/3;background:var(--line) center/cover no-repeat;display:grid;place-items:center;color:var(--muted)}
@@ -90,7 +93,7 @@ footer a{color:var(--muted)}
   <section class="band hero">
     <div class="wrap">
       <div>
-        <h1>Got an idea? I'll 3D print it.</h1>
+        <h1>Got an idea? <span>I'll 3D print it.</span></h1>
         <p>Tell me what you want made, pick a colour, and it comes straight to me. Or tap "I want one" on a design below so I know how many to print.</p>
         <div class="pill"><a href="#request">Send an idea</a><a href="#designs">Browse designs</a><a href="#colors">See colours</a></div>
       </div>
@@ -231,10 +234,10 @@ const here = location.href.split("?")[0].split("#")[0];
 
 // ---------- hero picture: layers building up ----------
 {
-  const pal = ["#ff5a4e","#ffd23f","#ffffff","#7ee0ff","#ff8fd1","#ff5a4e","#ffd23f","#ffffff","#7ee0ff","#ff8fd1","#ff5a4e","#ffd23f"];
+  const pal = ["#9d432c","#0a2989","#ff6a13","#ffffff","#5e43b7","#0086d6","#f55a74","#8e9089","#00ae42","#ffffff","#ff6a13","#00ae42"];
   const widths = [170,184,192,190,178,160,140,128,124,132,146,158];
   let g = `<ellipse cx="200" cy="282" rx="170" ry="10" fill="rgba(0,0,0,.25)"/>
-           <rect x="20" y="268" width="360" height="14" rx="4" fill="#0f1a8a"/>`;
+           <rect x="20" y="268" width="360" height="14" rx="4" fill="#2a2a2d"/>`;
   widths.forEach((w,i)=>{
     const y = 254 - i*14;
     g += `<rect class="layer" x="${200-w/2}" y="${y}" width="${w}" height="12" rx="6" fill="${pal[i]}" style="transform-origin:200px ${y}px;animation:grow .5s ${i*0.12}s both ease-out"/>`;
@@ -243,7 +246,7 @@ const here = location.href.split("?")[0].split("#")[0];
   g += `<rect x="40" y="18" width="320" height="10" rx="5" fill="rgba(255,255,255,.35)"/>
         <rect x="${200+58}" y="${top-64}" width="44" height="40" rx="6" fill="#e9ecff"/>
         <path d="M${200+66} ${top-24}h28l-10 16h-8z" fill="#c2c8ff"/>
-        <circle cx="${200+80}" cy="${top-4}" r="4" fill="#ff5a4e"/>`;
+        <circle cx="${200+80}" cy="${top-4}" r="4" fill="#ff6a13"/>`;
   $("art").innerHTML = g;
 }
 
